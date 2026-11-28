@@ -1,0 +1,112 @@
+#parallel_cellular
+
+import numpy as np
+
+# Traffic density (vehicles per minute)
+traffic = np.array([30, 20, 40, 25])
+
+# Minimum and maximum green time
+MIN_TIME = 10
+MAX_TIME = 60
+
+# Parallel Cellular GA parameters
+cells = 4
+population_size = 8
+generations = 50
+
+np.random.seed(42)
+
+# Fitness function: minimize total waiting time
+def fitness(solution):
+
+    waiting = traffic * (MAX_TIME - solution) / MAX_TIME
+
+    return np.sum(waiting)
+
+# Initialize cellular populations
+population = np.random.randint(
+    MIN_TIME, MAX_TIME + 1,
+    (cells, population_size, 4)
+)
+
+best_solution = None
+best_fitness = float("inf")
+
+print("TRAFFIC SIGNAL OPTIMIZATION")
+print("--------------------------------")
+
+# Parallel Cellular Genetic Algorithm
+for generation in range(generations):
+
+    for c in range(cells):
+
+        # Evaluate each cell
+        scores = [
+            fitness(individual)
+            for individual in population[c]
+        ]
+
+        # Find best individual
+        index = np.argmin(scores)
+        local_best = population[c, index].copy()
+
+        if scores[index] < best_fitness:
+            best_fitness = scores[index]
+            best_solution = local_best.copy()
+
+        # Selection and reproduction
+        new_population = []
+
+        for i in range(population_size):
+
+            p1 = population[c][
+                np.random.randint(population_size)
+            ]
+
+            p2 = population[c][
+                np.random.randint(population_size)
+            ]
+
+            # Crossover
+            child = np.where(
+                np.random.rand(4) < 0.5, p1, p2
+            )
+
+            # Mutation
+            if np.random.rand() < 0.3:
+                pos = np.random.randint(4)
+                child[pos] = np.random.randint(
+                    MIN_TIME, MAX_TIME + 1
+                )
+
+            new_population.append(child)
+
+        population[c] = np.array(new_population)
+
+    # Exchange best solutions between neighboring cells
+    for c in range(cells):
+        next_cell = (c + 1) % cells
+
+        population[next_cell, 0] = best_solution.copy()
+
+    if generation in [0, 9, 19, 29, 39, 49]:
+        print("\nGeneration:", generation + 1)
+        print("Best Signal Timing:", best_solution)
+        print("Minimum Fitness:", round(best_fitness, 2))
+
+# Final output
+print("\n========== FINAL RESULT ==========")
+
+directions = ["North", "South", "East", "West"]
+
+for i in range(4):
+    print(directions[i], "Green Time:",
+          best_solution[i], "seconds")
+
+print("Minimum Fitness Value:",
+      round(best_fitness, 2))
+
+print("Optimization Status: Completed")
+print("Algorithm: Parallel Cellular Genetic Algorithm")
+print("Number of Cells:", cells)
+print("Number of Generations:", generations)
