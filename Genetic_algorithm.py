@@ -1,4 +1,5 @@
 #genetic_algorithm_applications
+#APPLICATION-TIMETABLE SCHEDULING OPTIMIZATION USING GENETIC ALGORITHM
 import random
 
 n = int(input("Enter number of subjects: "))
