@@ -1,4 +1,6 @@
 #CUCKOO
+#APPLICATION-NEURAL NETWORK PARAMETER OPTIMIZATION
+
 import numpy as np
 
 # Input and output data (XOR)
