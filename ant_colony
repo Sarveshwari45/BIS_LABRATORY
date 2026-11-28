@@ -1,0 +1,135 @@
+#ant_colony_application
+import numpy as np
+import random
+
+# Step 1: Define the grid
+grid = np.array([
+    [0, 0, 0, 0, 0],
+    [0, 1, 1, 0, 0],
+    [0, 0, 0, 0, 0],
+    [1, 1, 0, 1, 0],
+    [0, 0, 0, 0, 0]
+])
+
+start = (0, 0)
+goal = (4, 4)
+
+# Step 2: Initialize parameters
+num_ants = 20
+iterations = 100
+alpha = 1
+beta = 2
+rho = 0.5
+Q = 100
+
+rows, cols = grid.shape
+
+pheromone = np.ones((rows, cols))
+
+best_path = None
+best_length = float('inf')
+
+# Possible movements
+moves = [
+    (-1, 0), (1, 0),
+    (0, -1), (0, 1)
+]
+
+# Step 3: ACO algorithm
+for iteration in range(iterations):
+
+    for ant in range(num_ants):
+
+        current = start
+        path = [current]
+        visited = {current}
+
+        while current != goal:
+
+            neighbors = []
+
+            for dx, dy in moves:
+                nx = current[0] + dx
+                ny = current[1] + dy
+
+                if (0 <= nx < rows and
+                    0 <= ny < cols and
+                    grid[nx][ny] == 0 and
+                    (nx, ny) not in visited):
+
+                    neighbors.append((nx, ny))
+
+            if not neighbors:
+                break
+
+            # Calculate probabilities
+            probabilities = []
+
+            for neighbor in neighbors:
+
+                tau = pheromone[neighbor] ** alpha
+
+                # Heuristic based on distance to goal
+                d = abs(neighbor[0] - goal[0]) + \
+                    abs(neighbor[1] - goal[1])
+
+                eta = 1 / (d + 1)
+
+                probabilities.append(
+                    tau * (eta ** beta)
+                )
+
+            probabilities = np.array(probabilities)
+            probabilities /= probabilities.sum()
+
+            # Select next position
+            next_pos = random.choices(
+                neighbors,
+                weights=probabilities,
+                k=1
+            )[0]
+
+            current = next_pos
+            path.append(current)
+            visited.add(current)
+
+        # Check whether goal is reached
+        if current == goal:
+
+            path_length = len(path) - 1
+
+            if path_length < best_length:
+                best_length = path_length
+                best_path = path.copy()
+
+            # Step 4: Deposit pheromones
+            deposit = Q / path_length
+
+            for position in path:
+                pheromone[position] += deposit
+
+    # Step 5: Evaporation
+    pheromone *= (1 - rho)
+
+# Step 6: Display best path
+print("Best Path Found:")
+
+if best_path:
+    print(best_path)
+    print("Path Length:", best_length)
+
+    print("\nGrid Representation:")
+
+    result = grid.astype(str)
+
+    for x, y in best_path:
+        result[x][y] = '*'
+
+    result[start] = 'S'
+    result[goal] = 'G'
+
+    for row in result:
+        print(" ".join(row))
+
+else:
+    print("No path found!")
