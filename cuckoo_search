@@ -1,0 +1,70 @@
+#CUCKOO
+import numpy as np
+
+# Input and output data (XOR)
+X = np.array([[0,0], [0,1], [1,0], [1,1]])
+Y = np.array([[0], [1], [1], [0]])
+
+# Activation function
+def sigmoid(x):
+    return 1 / (1 + np.exp(-x))
+
+# Neural network
+def neural_network(p):
+    W1 = p[:6].reshape(2, 3)
+    W2 = p[6:9].reshape(3, 1)
+
+    H = sigmoid(X @ W1)
+    O = sigmoid(H @ W2)
+
+    return O
+
+# Fitness function
+def fitness(p):
+    return np.mean((Y - neural_network(p)) ** 2)
+
+# Cuckoo Search Algorithm
+n = 20
+iterations = 100
+
+# Initialize nests
+nests = np.random.uniform(-2, 2, (n, 9))
+scores = np.array([fitness(p) for p in nests])
+
+best = nests[np.argmin(scores)].copy()
+
+# Optimization
+for i in range(iterations):
+
+    for j in range(n):
+
+        new = nests[j] + 0.1 * np.random.randn(9)
+        new = np.clip(new, -5, 5)
+
+        k = np.random.randint(n)
+
+        if fitness(new) < scores[k]:
+            nests[k] = new
+            scores[k] = fitness(new)
+
+    # Abandon worst nests
+    worst = np.argsort(scores)[-5:]
+
+    for j in worst:
+        nests[j] = np.random.uniform(-2, 2, 9)
+        scores[j] = fitness(nests[j])
+
+    best = nests[np.argmin(scores)].copy()
+
+    if (i + 1) % 10 == 0:
+        print("Iteration:", i+1,
+              "Error:", round(fitness(best), 5))
+
+# Final result
+print("\nOptimized Parameters:")
+print(best)
+
+print("\nPredicted Output:")
+print(np.round(neural_network(best), 3))
+
+print("\nFinal MSE:", round(fitness(best), 5))
