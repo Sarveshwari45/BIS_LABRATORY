@@ -1,0 +1,92 @@
+#grey_wolf
+import numpy as np
+
+def solar_power(v):
+    return v * 8 * (1 - (v / 40)**2)
+
+n = 20
+iterations = 100
+lb, ub = 0, 40
+
+wolves = np.random.uniform(lb, ub, n)
+
+alpha = beta = delta = 0
+alpha_score = beta_score = delta_score = -float("inf")
+
+print("========== SOLAR PANEL MPPT USING GWO ==========")
+
+print("\nSolar Panel Parameters:")
+print("Minimum Voltage:", lb, "V")
+print("Maximum Voltage:", ub, "V")
+print("Number of Wolves:", n)
+print("Maximum Iterations:", iterations)
+
+print("\n========== OPTIMIZATION PROCESS ==========")
+
+for t in range(iterations):
+
+    for i in range(n):
+
+        power = solar_power(wolves[i])
+
+        if power > alpha_score:
+            delta_score = beta_score
+            delta = beta
+
+            beta_score = alpha_score
+            beta = alpha
+
+            alpha_score = power
+            alpha = wolves[i]
+
+        elif power > beta_score:
+            delta_score = beta_score
+            delta = beta
+
+            beta_score = power
+            beta = wolves[i]
+
+        elif power > delta_score:
+            delta_score = power
+            delta = wolves[i]
+
+    if t in [0, 9, 19, 29, 49, 69, 99]:
+        print("\nIteration:", t + 1)
+        print("Best Voltage:", round(alpha, 2), "V")
+        print("Maximum Power:", round(alpha_score, 2), "W")
+
+    a = 2 - 2 * t / iterations
+
+    for i in range(n):
+
+        A1 = 2*a*np.random.rand() - a
+        C1 = 2*np.random.rand()
+        X1 = alpha - A1*abs(C1*alpha-wolves[i])
+
+        A2 = 2*a*np.random.rand() - a
+        C2 = 2*np.random.rand()
+        X2 = beta - A2*abs(C2*beta-wolves[i])
+
+        A3 = 2*a*np.random.rand() - a
+        C3 = 2*np.random.rand()
+        X3 = delta - A3*abs(C3*delta-wolves[i])
+
+        wolves[i] = (X1 + X2 + X3) / 3
+
+    wolves = np.clip(wolves, lb, ub)
+
+# Final result
+optimal_voltage = alpha
+maximum_power = solar_power(optimal_voltage)
+
+# Calculate current
+current = maximum_power / optimal_voltage
+
+print("\n========== FINAL OPTIMIZATION RESULT ==========")
+print("Optimal Voltage:", round(optimal_voltage, 2), "V")
+print("Solar Panel Current:", round(current, 2), "A")
+print("Maximum Output Power:", round(maximum_power, 2), "W")
+print("Optimization Status: Successful")
+print("Algorithm: Grey Wolf Optimizer")
+print("Number of Iterations:", iterations)
+print("===============================================")
